@@ -6,8 +6,11 @@ import java.nio.file.Path
 import java.time.LocalDate
 import java.time.LocalTime
 import kotlin.test.*
+import java.time.LocalDateTime
 
 class TimetableStoreTest {
+
+    private val mohammed = listOf("HIST2105", "HIST2210", "HIST1050")
 
     @TempDir
     lateinit var tempDir: Path
@@ -93,5 +96,69 @@ class TimetableStoreTest {
 
         assertFalse(result)
         assertEquals("Michael Sadler RBLT (LG.X04)", s.find(1)?.location)
+    }
+
+    @Test
+    fun `nextSession returns the next lecture later today`() {
+        val now = LocalDateTime.of(2026, 11, 23, 9, 0)
+        val s = store()
+
+        val session = s.nextSession(mohammed, now)
+
+        assertNotNull(session)
+        assertEquals(1, session.id)
+    }
+
+    @Test
+    fun `nextSession properly includes a session thats in progress`() {
+        val now = LocalDateTime.of(2026, 11, 23, 10, 30)
+        val s = store()
+        
+        val session = s.nextSession(mohammed, now)
+
+        assertNotNull(session)
+        assertEquals(1, session.id)
+    }
+
+    @Test
+    fun `nextSession doesnt show a session thats finished`() {
+        val now = LocalDateTime.of(2026, 11, 23, 11, 30)
+        val s = store()
+
+        val session = s.nextSession(mohammed, now)
+
+        assertNotNull(session)
+        assertEquals(2, session.id)
+    }
+
+    @Test
+    fun `nextSession moves to the next day and ignores modules mohammed doesn't take`() {
+        val now = LocalDateTime.of(2026, 11, 23, 15, 30)
+        val s = store()
+
+        val session = s.nextSession(mohammed, now)
+
+        assertNotNull(session)
+        assertEquals(4, session.id)
+    }
+
+    @Test
+    fun `nextSession returns null when no sessions are left`() {
+        val now = LocalDateTime.of(2026, 11, 27, 14, 0)
+        val s = store()
+
+        val session = s.nextSession(mohammed, now)
+        
+        assertNull(session)
+    }
+
+    @Test
+    fun `nextSession returns null when there are no modules`() {
+        val now = LocalDateTime.of(2026, 11, 23, 9, 0)
+        val s = store()
+
+        val session = s.nextSession(emptyList(), now)
+
+        assertNull(session)
     }
 }
