@@ -11,6 +11,7 @@ dependencies:
   - $ktor.server.config.yaml
   - $ktor.server.htmlBuilder
   - ch.qos.logback:logback-classic:1.5.38
+  - $ktor.server.htmlBuilder
 
 test-dependencies:
   - $ktor.server.testHost

@@ -3,6 +3,7 @@ package org.jetbrains.amper.ktor
 import java.io.File
 import java.time.LocalDate
 import java.time.LocalTime
+import java.time.LocalDateTime
 
 class TimetableStore(private val path: String) {
 
@@ -53,5 +54,13 @@ class TimetableStore(private val path: String) {
         File(path).writeText((listOf(header) + lines).joinToString("\n"))
 
         return true
+    }
+
+    fun nextSession(modules: List<String>, now: LocalDateTime): Event? {
+        return all()
+            .filter { it.module_code in modules }
+            .filter { LocalDateTime.of(it.date, it.finish_time).isAfter(now) }
+            .sortedBy { LocalDateTime.of(it.date, it.start_time) }
+            .firstOrNull() 
     }
 }
