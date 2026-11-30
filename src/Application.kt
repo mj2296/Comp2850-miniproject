@@ -1,11 +1,23 @@
 package org.jetbrains.amper.ktor
 
 import io.ktor.server.application.*
+import java.time.Clock
+import java.time.LocalDateTime
+import java.time.ZoneId
+
+private val DEMO_NOW: LocalDateTime? = LocalDateTime.of(2026, 11, 23, 9, 0)
 
 fun main(args: Array<String>) {
     io.ktor.server.netty.EngineMain.main(args)
 }
 
 fun Application.module() {
-    configureRouting()
+    val store = TimetableStore("data/sessions.csv")
+    val zone = ZoneId.of("Europe/London")
+    val clock = if (DEMO_NOW != null) {
+        Clock.fixed(DEMO_NOW.atZone(zone).toInstant(), zone)
+    } else {
+        Clock.system(zone)
+    }
+    configureRouting(store, clock)
 }
