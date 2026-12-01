@@ -96,7 +96,9 @@ fun HTML.timetablePage(events: List<Event>, today: LocalDate, weekStart: LocalDa
                                                     +"${starting.staff_member}"
                                                 }
                                                 if (starting.previous_location != null) {
-                                                    +"Moved from ${starting.previous_location}"
+                                                    em {
+                                                        +"Moved from ${starting.previous_location}"
+                                                    }
                                                 }
                                             }           
                                         }
