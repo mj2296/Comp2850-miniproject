@@ -1,11 +1,31 @@
 id,staff_member,module_code,type,date,start_time,finish_time,location,previous_location
-1,Anna McFarlane,HIST2105,lecture,2026-11-23,10:00,11:00,Michael Sadler RBLT (LG.X04),
-2,Jacopo Peabody,HIST2210,proctorial,2026-11-23,14:00,15:00,Newlyn SR (1.02),
-3,Andrew Treanor,LUBS2560,lecture,2026-11-24,09:00,11:00,Chemistry LT A (2.15),Mechanical Engineering LT A (1.33)
-4,Henry Formon,HIST1050,tutorial,2026-11-24,13:00,14:00,Baines Wing SR (2.14),Newlyn SR (1.02)
-5,Anna McFarlane,HIST2105,lecture,2026-11-25,10:00,11:00,Michael Sadler RBLT (LG.X04),
-6,Jacopo Peabody,HIST2210,tutorial,2026-11-25,15:00,16:00,Worsley SR (9.59),
-7,Henry Formon,HIST1050,tutorial,2026-11-26,13:00,14:00,Baines Wing SR (2.14),
-8,Andrew Treanor,LUBS2560,lecture,2026-11-26,11:00,12:00,Chemistry LT A (2.15),
-9,Jacopo Peabody,HIST2210,proctorial,2026-11-27,10:00,11:00,Newlyn SR (1.02),
-10,Anna McFarlane,HIST2105,lecture,2026-11-27,12:00,13:00,Michael Sadler RBLT (LG.X04),
+1,Anna McFarlane,HIST2105,Lecture,2026-11-23,10:00,11:00,Michael Sadler RBLT (LG.X04),
+2,Jacopo Peabody,HIST2210,Lab,2026-11-23,14:00,15:00,Newlyn SR (1.02),
+3,Andrew Treanor,LUBS2560,Lecture,2026-11-24,09:00,11:00,Chemistry LT A (2.15),Mechanical Engineering LT A (1.33)
+4,Henry Formon,HIST1050,Tutorial,2026-11-24,13:00,14:00,Baines Wing SR (2.14),Newlyn SR (1.02)
+5,Anna McFarlane,HIST2105,Lecture,2026-11-25,10:00,11:00,Michael Sadler RBLT (LG.X04),
+6,Jacopo Peabody,HIST2210,Tutorial,2026-11-25,15:00,16:00,Worsley SR (9.59),
+7,Henry Formon,HIST1050,Tutorial,2026-11-26,13:00,14:00,Baines Wing SR (2.14),
+8,Andrew Treanor,LUBS2560,Lecture,2026-11-26,11:00,12:00,Chemistry LT A (2.15),
+9,Jacopo Peabody,HIST2210,Lab,2026-11-27,10:00,11:00,Newlyn SR (1.02),
+10,Anna McFarlane,HIST2105,Lecture,2026-11-27,12:00,13:00,Michael Sadler RBLT (LG.X04),
+11,Anna McFarlane,HIST2105,Lecture,2026-11-30,10:00,11:00,Michael Sadler RBLT (LG.X04),Newlyn SR (1.02)
+12,Jacopo Peabody,HIST2210,Lab,2026-11-30,13:00,15:00,EC Stoner Cluster (6.61),
+13,Andrew Treanor,LUBS2560,Lecture,2026-12-01,09:00,11:00,Roger Stevens LT 20.06,
+14,Henry Formon,HIST1050,Tutorial,2026-12-01,13:00,14:00,Baines Wing SR (2.14),Charles Morris SR (1.12)
+15,Anna McFarlane,HIST2105,Seminar,2026-12-02,11:00,12:00,Newlyn SR (1.02),
+16,Jacopo Peabody,HIST2210,Lab,2026-12-02,14:00,16:00,EC Stoner Cluster (9.64b),
+17,Henry Formon,HIST1050,Seminar,2026-12-03,10:00,11:00,Charles Morris SR (1.12),Clothworkers North SR (1.05)
+18,Andrew Treanor,LUBS2560,Lecture,2026-12-03,12:00,14:00,Michael Sadler RBLT (LG.X04),
+19,Jacopo Peabody,HIST2210,Tutorial,2026-12-04,09:00,10:00,Clothworkers North SR (1.05),
+20,Anna McFarlane,HIST2105,Lecture,2026-12-04,13:00,14:00,Roger Stevens LT 20.06,Baines Wing SR (2.14)
+21,Anna McFarlane,HIST2105,Lecture,2026-12-07,10:00,12:00,Michael Sadler RBLT (LG.X04),
+22,Jacopo Peabody,HIST2210,Lab,2026-12-07,13:00,15:00,EC Stoner Cluster (6.68),
+23,Andrew Treanor,LUBS2560,Seminar,2026-12-08,09:00,10:00,Michael Sadler RBLT (LG.X04),Michael Sadler RBLT (LG.X04)
+24,Henry Formon,HIST1050,Tutorial,2026-12-08,11:00,12:00,Baines Wing SR (2.14),Parkinson Cluster (B.25)
+25,Anna McFarlane,HIST2105,Seminar,2026-12-09,10:00,11:00,Newlyn SR (1.02),
+26,Jacopo Peabody,HIST2210,Lab,2026-12-09,13:00,15:00,EC Stoner Cluster (9.64b),
+27,Henry Formon,HIST1050,Tutorial,2026-12-10,09:00,10:00,Baines Wing SR (2.14),
+28,Andrew Treanor,LUBS2560,Seminar,2026-12-10,11:00,13:00,Michael Sadler RBLT (LG.X04),EC Stoner SR (8.63)
+29,Jacopo Peabody,HIST2210,Seminar,2026-12-11,10:00,11:00,Parkinson Cluster (B.25),
+30,Anna McFarlane,HIST2105,Lecture,2026-12-11,13:00,14:00,Michael Sadler RBLT (LG.X04),

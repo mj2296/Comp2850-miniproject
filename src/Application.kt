@@ -5,7 +5,7 @@ import java.time.Clock
 import java.time.LocalDateTime
 import java.time.ZoneId
 
-private val DEMO_NOW: LocalDateTime? = LocalDateTime.of(2026, 11, 23, 9, 0)
+private val DEMO_NOW: LocalDateTime? = null
 
 fun main(args: Array<String>) {
     io.ktor.server.netty.EngineMain.main(args)
