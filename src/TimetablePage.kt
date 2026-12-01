@@ -46,7 +46,7 @@ fun HTML.timetablePage(events: List<Event>, today: LocalDate, weekStart: LocalDa
                 tr {
                     th (classes="w-20") {}
                     for (date in days) {
-                        val headStyle = if (date == today) "bg-blue-600 text-white rounded-t-xl" else "text-vlue-600"              
+                        val headStyle = if (date == today) "bg-blue-600 text-white rounded-t-xl" else "text-blue-600"              
                         th (classes="p-2 text-sm font-semibold uppercase $headStyle") {
                             +date.toString()
                         }
