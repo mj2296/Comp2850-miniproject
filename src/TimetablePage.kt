@@ -2,48 +2,66 @@ package org.jetbrains.amper.ktor
 
 import io.ktor.server.html.*
 import kotlinx.html.*
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
 
 val typeClasses = mapOf(
-    "Lecture" to "bg-green-600",
-    "Tutorial" to "bg-indigo-400",
-    "Lab" to "bg-lime-400",
+    "Lecture" to "bg-green-100",
+    "Tutorial" to "bg-indigo-100",
+    "Lab" to "bg-lime-100",
     "Seminar" to "bg-yellow-100"
     )
     
-fun HTML.timetablePage(events: List<Event>) {
+fun HTML.timetablePage(events: List<Event>, today: LocalDate, weekStart: LocalDate) {
     head {
         title("Timetable")
         script(src="https://cdn.tailwindcss.com") {}
     }
+    
     body(classes="bg-gray-100 font-sans") {
-        header(classes="bg-gray-300 text-black p-4 text-center") {
-            h1(classes="text-xl font-bold") {
-                +"Timetable"
-            }
+        h1(classes="text-2xl font-bold text-center mt-8") {
+            +"Timetable"
         }
 
         val grouped = events.groupBy {it.date}.toSortedMap()
+        val days = (0L..4L).map {weekStart.plusDays(it)}
         
-        div(classes="p-6") {
-            table (classes="w-full table-fixed border-collapse bg-white") {
+        div(classes="max-w-6xl mx-auto mt-8 p-6 rounded-2xl shadow bg-white") {
+            
+            val dateFormat = DateTimeFormatter.ofPattern("d MMM")
+            
+            div (classes="flex items-center justify-between mb-4") {
+                a(href="/timetable?week=${weekStart.minusWeeks(1)}", classes="px-3 rounded hover:bg-gray-100") {
+                    +"<"
+                }
+                span(classes="font-semibold") {
+                    +"${weekStart.format(dateFormat)} - ${weekStart.plusDays(4).format(dateFormat)}"
+                }
+                a(href="/timetable?week=${weekStart.plusWeeks(1)}", classes="px-3 rounded hover:bg-gray-100") {
+                    +">"
+                }                
+            }
+            
+            table (classes="w-full table-fixed border-collapse") {
                 tr {
-                    th (classes="w-20 border p-2 bg-gray-200") {}
-                    for (date in grouped.keys) {
-                        th (classes="border p-2 bg-gray-200") {
+                    th (classes="w-20") {}
+                    for (date in days) {
+                        val headStyle = if (date == today) "bg-blue-600 text-white rounded-t-xl" else "text-vlue-600"              
+                        th (classes="p-2 text-sm font-semibold uppercase $headStyle") {
                             +date.toString()
                         }
                     }
                 }
                             
                 val hours = 9..17
-                val rowH = "(100vh_-_10rem)/${hours.count()}"
+                val rowH = "(100vh_-_14rem)/${hours.count()}"
                             
                 for (hour in hours) {
                     tr (classes="h-[calc($rowH)]") {
-                        td(classes="border p-2 text-sm text-gray-500") {
+                        td(classes="p-2 text-sm text-gray-600") {
                             +"%02d:00".format(hour)
                         }
-                        for (date in grouped.keys) {
+                        for (date in days) {
                             val dayEvents = grouped[date] ?: emptyList()
                             val starting = dayEvents.firstOrNull {
                                 it.start_time.hour == hour
@@ -51,36 +69,42 @@ fun HTML.timetablePage(events: List<Event>) {
                             val covered = dayEvents.any {
                                 it.start_time.hour < hour && it.finish_time.hour > hour
                             }
+                            val columnTint = if (date == today) "bg-blue-50" else ""
                                         
                             if (starting != null) {
                                 val colour = typeClasses[starting.type] ?: "bg-gray-100"
                                 val span = starting.finish_time.hour - starting.start_time.hour
                                             
-                                td(classes="border p-2 align-top $colour") {
+                                td(classes="border-t border-gray-200 p-1 align-top $columnTint") {
                                     rowSpan = span.toString()
                                 
-                                    div (classes="relative group") {
-                                        div(classes="h-[calc($rowH*${span}_-_1rem)] overflow-hidden break-words text-xs") {
+                                    div (classes="relative group rounded-xl p-2 $colour") {
+                                        div(classes="h-[calc($rowH*${span}_-_1.5rem)] overflow-hidden break-words text-xs") {
                                             strong {
                                                 +starting.module_code
-                                            }
-                                            div {
-                                                +starting.type
                                             }
                                             div {
                                                 +starting.location
                                             }
                                         }
-                                        div(classes="absolute hidden group-hover:block bg-white border rounded px-2 py-1 text-xs") {
+                                        div(classes="absolute hidden group-hover:block bg-white border px-2 py-1 text-xs rounded-lg shadow z-10") {
                                             div {
-                                                +"${starting.start_time} - ${starting.finish_time}"
+                                                strong {
+                                                    +"${starting.start_time} - ${starting.finish_time}"
+                                                }
+                                                div {
+                                                    +"${starting.staff_member}"
+                                                }
+                                                if (starting.previous_location != null) {
+                                                    +"Moved from ${starting.previous_location}"
+                                                }
                                             }           
                                         }
                                     }
                                 }
                             }
                             else if (!covered) {
-                                td (classes="border p-2") {}
+                                td (classes="border-t border-gray-200 $columnTint") {}
                             }
                         }
                     }
