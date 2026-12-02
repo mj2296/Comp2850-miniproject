@@ -7,8 +7,8 @@ fun sessionTimeLabel(event: Event): String {
     return "${event.module_code} ${event.type} – ${shortDate(event.date)} ${event.start_time}–${event.finish_time}"
 }
 
-fun HTML.changeTimePage(events: List<Event>, message: String?, isError: Boolean) {
-    page("Change Time", activePath = "/change-time") {
+fun HTML.changeTimePage(events: List<Event>, user: User?, message: String?, isError: Boolean) {
+    page("Change Time", activePath = "/change-time", user = user) {
         h1("text-2xl font-bold text-center mt-8") { +"Change a Session's Time" }
 
         form(action = "/change-time", method = FormMethod.post, classes = "max-w-md mx-auto mt-8 p-6 rounded-2xl shadow bg-white") {

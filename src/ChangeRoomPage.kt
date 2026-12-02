@@ -20,8 +20,8 @@ fun FlowContent.messageBox(message: String, isError: Boolean) {
     p("mb-4 p-3 rounded-lg text-sm font-medium $colour") { +message }
 }
 
-fun HTML.changeRoomPage(events: List<Event>, rooms: List<String>, message: String?, isError: Boolean) {
-    page("Change Room", activePath = "/change-room") {
+fun HTML.changeRoomPage(events: List<Event>, rooms: List<String>, user: User?, message: String?, isError: Boolean) {
+    page("Change Room", activePath = "/change-room", user = user) {
         h1("text-2xl font-bold text-center mt-8") { +"Change a Session's Room" }
 
         form(action = "/change-room", method = FormMethod.post, classes = "max-w-md mx-auto mt-8 p-6 rounded-2xl shadow bg-white") {

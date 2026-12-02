@@ -10,6 +10,7 @@ dependencies:
   - $ktor.server.netty
   - $ktor.server.config.yaml
   - $ktor.server.htmlBuilder
+  - $ktor.server.sessions
   - ch.qos.logback:logback-classic:1.5.38
 
 test-dependencies:

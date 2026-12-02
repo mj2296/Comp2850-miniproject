@@ -2,8 +2,10 @@ package org.jetbrains.amper.ktor
 
 import java.time.LocalDateTime
 
+// recipient is the person's name: a student's name from users.csv,
+// or a staff_member name from sessions.csv
 data class Notification(
-    val staffMember: String,
+    val recipient: String,
     val sessionId: Int,
     val message: String,
     val createdAt: LocalDateTime
@@ -19,7 +21,7 @@ class NotificationStore {
     }
 
     // Newest first, because new ones are added to the end of the list
-    fun forStaff(staffMember: String): List<Notification> {
-        return notifications.filter { it.staffMember == staffMember }.reversed()
+    fun forRecipient(name: String): List<Notification> {
+        return notifications.filter { it.recipient == name }.reversed()
     }
 }

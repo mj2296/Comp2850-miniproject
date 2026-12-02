@@ -28,11 +28,17 @@ class ChangeRoomTest {
     // A room that is already in the CSV, so it's in the dropdown
     private val newRoom = "Roger Stevens LT 20.06"
 
-    // Copies the real CSV into a temp folder so tests never change data/sessions.csv
+    // Copies the real CSVs into a temp folder so tests never change the files in data/
     private fun csvCopy(): File {
         val copy = tempDir.resolve("sessions.csv").toFile()
         File("data/sessions.csv").copyTo(copy, overwrite = true)
         return copy
+    }
+
+    private fun usersCopy(): UserStore {
+        val copy = tempDir.resolve("users.csv").toFile()
+        File("data/users.csv").copyTo(copy, overwrite = true)
+        return UserStore(copy.path)
     }
 
     private fun clockAt(time: LocalDateTime): Clock =
@@ -66,7 +72,7 @@ class ChangeRoomTest {
     fun `GET change-room shows the form, the session options and the room options`() = testApplication {
         val store = TimetableStore(csvCopy().path)
         environment { config = MapApplicationConfig() }
-        application { configureRouting(store, clockAt(beforeSession1)) }
+        application { configureRouting(store, clockAt(beforeSession1), NotificationStore(), usersCopy()) }
 
         val response = client.get("/change-room")
         assertEquals(HttpStatusCode.OK, response.status)
@@ -84,7 +90,7 @@ class ChangeRoomTest {
     fun `finished sessions are not in the dropdown`() = testApplication {
         environment { config = MapApplicationConfig() }
         // 2 Dec 13:00: session 15 (11:00-12:00 today) is over, session 16 (14:00 today) isn't
-        application { configureRouting(TimetableStore(csvCopy().path), clockAt(LocalDateTime.of(2026, 12, 2, 13, 0))) }
+        application { configureRouting(TimetableStore(csvCopy().path), clockAt(LocalDateTime.of(2026, 12, 2, 13, 0)), NotificationStore(), usersCopy()) }
 
         val body = client.get("/change-room").bodyAsText()
 
@@ -97,7 +103,7 @@ class ChangeRoomTest {
     fun `POST change-room with a valid session and room saves it and shows success`() = testApplication {
         val store = TimetableStore(csvCopy().path)
         environment { config = MapApplicationConfig() }
-        application { configureRouting(store, clockAt(beforeSession1)) }
+        application { configureRouting(store, clockAt(beforeSession1), NotificationStore(), usersCopy()) }
 
         val response = client.submitForm("/change-room", parameters {
             append("sessionId", "1")
@@ -114,7 +120,7 @@ class ChangeRoomTest {
         val csv = csvCopy()
         val before = csv.readText()
         environment { config = MapApplicationConfig() }
-        application { configureRouting(TimetableStore(csv.path), clockAt(beforeSession1)) }
+        application { configureRouting(TimetableStore(csv.path), clockAt(beforeSession1), NotificationStore(), usersCopy()) }
 
         // "" is the "-- Choose a room --" option
         for (blank in listOf("", "   ")) {
@@ -135,7 +141,7 @@ class ChangeRoomTest {
         val csv = csvCopy()
         val before = csv.readText()
         environment { config = MapApplicationConfig() }
-        application { configureRouting(TimetableStore(csv.path), clockAt(beforeSession1)) }
+        application { configureRouting(TimetableStore(csv.path), clockAt(beforeSession1), NotificationStore(), usersCopy()) }
 
         for (madeUp in listOf("Bragg 2.05", "Bragg, 2.05")) {
             val response = client.submitForm("/change-room", parameters {
@@ -155,7 +161,7 @@ class ChangeRoomTest {
         val csv = csvCopy()
         val before = csv.readText()
         environment { config = MapApplicationConfig() }
-        application { configureRouting(TimetableStore(csv.path), clockAt(beforeSession1)) }
+        application { configureRouting(TimetableStore(csv.path), clockAt(beforeSession1), NotificationStore(), usersCopy()) }
 
         val response = client.submitForm("/change-room", parameters {
             append("sessionId", "1")
@@ -173,7 +179,7 @@ class ChangeRoomTest {
         val before = csv.readText()
         environment { config = MapApplicationConfig() }
         // 2 Dec 13:00, so session 1 (23 Nov) has finished
-        application { configureRouting(TimetableStore(csv.path), clockAt(LocalDateTime.of(2026, 12, 2, 13, 0))) }
+        application { configureRouting(TimetableStore(csv.path), clockAt(LocalDateTime.of(2026, 12, 2, 13, 0)), NotificationStore(), usersCopy()) }
 
         val responses = listOf(null, "abc", "999", "1").map { id ->
             client.submitForm("/change-room", parameters {
@@ -193,7 +199,7 @@ class ChangeRoomTest {
     fun `after a room change the home page shows the new room and the room changed notice`() = testApplication {
         val store = TimetableStore(csvCopy().path)
         environment { config = MapApplicationConfig() }
-        application { configureRouting(store, clockAt(beforeSession1)) }
+        application { configureRouting(store, clockAt(beforeSession1), NotificationStore(), usersCopy()) }
 
         client.submitForm("/change-room", parameters {
             append("sessionId", "1")
@@ -230,7 +236,7 @@ class ChangeRoomTest {
     @Test
     fun `the nav bar links to the change room page`() = testApplication {
         environment { config = MapApplicationConfig() }
-        application { configureRouting(TimetableStore(csvCopy().path), clockAt(beforeSession1)) }
+        application { configureRouting(TimetableStore(csvCopy().path), clockAt(beforeSession1), NotificationStore(), usersCopy()) }
 
         val body = client.get("/").bodyAsText()
 

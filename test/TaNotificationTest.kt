@@ -1,12 +1,14 @@
 package org.jetbrains.amper.ktor
 
+import io.ktor.client.HttpClient
+import io.ktor.client.plugins.cookies.HttpCookies
 import io.ktor.client.request.forms.submitForm
 import io.ktor.client.request.get
-import io.ktor.client.request.parameter
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.parameters
 import io.ktor.server.config.MapApplicationConfig
+import io.ktor.server.testing.ApplicationTestBuilder
 import io.ktor.server.testing.testApplication
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
@@ -29,18 +31,43 @@ class TaNotificationTest {
     private val tutorialId = "6"
     private val ta = "Jacopo Peabody"
 
-    // Session 1 is a lecture: Anna McFarlane, HIST2105, Mon 23 Nov 10:00-11:00
+    // Session 1 is a lecture: Anna McFarlane, HIST2105, Mon 23 Nov 10:00-11:00, Michael Sadler RBLT (LG.X04)
     private val lectureId = "1"
+    private val lecturer = "Anna McFarlane"
 
-    // Copies the real CSV into a temp folder so tests never change data/sessions.csv
+    private val allStaff = listOf("Anna McFarlane", "Jacopo Peabody", "Henry Formon", "Andrew Treanor")
+
+    // Students in data/users.csv:
+    // Mohammed (HIST2105, HIST2210, HIST1050), Sara Ahmed (HIST2105), Liam Brown (LUBS2560)
+
+    // Copies the real CSVs into a temp folder so tests never change the files in data/
     private fun csvCopy(): File {
         val copy = tempDir.resolve("sessions.csv").toFile()
         File("data/sessions.csv").copyTo(copy, overwrite = true)
         return copy
     }
 
+    private fun usersCopy(): UserStore {
+        val copy = tempDir.resolve("users.csv").toFile()
+        File("data/users.csv").copyTo(copy, overwrite = true)
+        return UserStore(copy.path)
+    }
+
     private fun clockAt(time: LocalDateTime): Clock =
         Clock.fixed(time.atZone(zone).toInstant(), zone)
+
+    // A client that keeps the login cookie, already logged in as username
+    private suspend fun ApplicationTestBuilder.loggedIn(username: String): HttpClient {
+        val c = createClient {
+            install(HttpCookies)
+            followRedirects = false
+        }
+        c.submitForm("/login", parameters {
+            append("username", username)
+            append("password", "demo123")
+        })
+        return c
+    }
 
     // changeTime
 
@@ -96,51 +123,14 @@ class TaNotificationTest {
         assertTrue(store.changeTime(6, "09:00", "17:00"))
     }
 
-    // Notifications
+    // Who gets notified
 
     @Test
-    fun `a tutorial room change creates one notification for the TA`() = testApplication {
-        val notifications = NotificationStore()
-        environment { config = MapApplicationConfig() }
-        application { configureRouting(TimetableStore(csvCopy().path), clockAt(now), notifications) }
-
-        client.submitForm("/change-room", parameters {
-            append("sessionId", tutorialId)
-            append("room", "Newlyn SR (1.02)")
-        })
-
-        val list = notifications.forStaff(ta)
-        assertEquals(1, list.size)
-        assertEquals(6, list[0].sessionId)
-        assertTrue(list[0].message.contains("HIST2210 Tutorial"))
-        assertTrue(list[0].message.contains("moved from Worsley SR (9.59) to Newlyn SR (1.02)"))
-    }
-
-    @Test
-    fun `a tutorial time change creates a notification with the old and new times`() = testApplication {
-        val notifications = NotificationStore()
-        environment { config = MapApplicationConfig() }
-        application { configureRouting(TimetableStore(csvCopy().path), clockAt(now), notifications) }
-
-        val response = client.submitForm("/change-time", parameters {
-            append("sessionId", tutorialId)
-            append("start", "14:00")
-            append("finish", "15:00")
-        })
-        assertEquals(HttpStatusCode.OK, response.status)
-
-        val list = notifications.forStaff(ta)
-        assertEquals(1, list.size)
-        assertTrue(list[0].message.contains("changed from 15:00–16:00 to 14:00–15:00"))
-    }
-
-    // This is the bug that was reported: changing a lecture notified nobody
-    @Test
-    fun `a lecture room change notifies the lecturer and no other staff`() = testApplication {
+    fun `a lecture room change notifies the lecturer and every student on that module`() = testApplication {
         val store = TimetableStore(csvCopy().path)
         val notifications = NotificationStore()
         environment { config = MapApplicationConfig() }
-        application { configureRouting(store, clockAt(now), notifications) }
+        application { configureRouting(store, clockAt(now), notifications, usersCopy()) }
 
         client.submitForm("/change-room", parameters {
             append("sessionId", lectureId)
@@ -149,20 +139,25 @@ class TaNotificationTest {
 
         assertEquals("Newlyn SR (1.02)", store.find(1)?.location)
 
-        val list = notifications.forStaff("Anna McFarlane")
-        assertEquals(1, list.size)
-        assertEquals("HIST2105 Lecture on Mon 23 Nov 10:00 moved from Michael Sadler RBLT (LG.X04) to Newlyn SR (1.02)", list[0].message)
+        val expected = "HIST2105 Lecture on Mon 23 Nov 10:00 moved from Michael Sadler RBLT (LG.X04) to Newlyn SR (1.02)"
+        // the lecturer and both HIST2105 students
+        for (person in listOf(lecturer, "Mohammed", "Sara Ahmed")) {
+            val list = notifications.forRecipient(person)
+            assertEquals(1, list.size, "$person should get one notification")
+            assertEquals(expected, list[0].message)
+        }
 
-        for (other in listOf("Jacopo Peabody", "Henry Formon", "Andrew Treanor")) {
-            assertTrue(notifications.forStaff(other).isEmpty())
+        // other staff and the student who isn't on HIST2105
+        for (person in allStaff - lecturer + "Liam Brown") {
+            assertTrue(notifications.forRecipient(person).isEmpty(), "$person shouldn't be notified")
         }
     }
 
     @Test
-    fun `a lecture time change notifies the lecturer`() = testApplication {
+    fun `a lecture time change notifies the lecturer and the students`() = testApplication {
         val notifications = NotificationStore()
         environment { config = MapApplicationConfig() }
-        application { configureRouting(TimetableStore(csvCopy().path), clockAt(now), notifications) }
+        application { configureRouting(TimetableStore(csvCopy().path), clockAt(now), notifications, usersCopy()) }
 
         client.submitForm("/change-time", parameters {
             append("sessionId", lectureId)
@@ -170,44 +165,125 @@ class TaNotificationTest {
             append("finish", "14:00")
         })
 
-        val list = notifications.forStaff("Anna McFarlane")
-        assertEquals(1, list.size)
-        assertEquals("HIST2105 Lecture on Mon 23 Nov changed from 10:00–11:00 to 13:00–14:00", list[0].message)
+        val expected = "HIST2105 Lecture on Mon 23 Nov changed from 10:00–11:00 to 13:00–14:00"
+        for (person in listOf(lecturer, "Mohammed", "Sara Ahmed")) {
+            val list = notifications.forRecipient(person)
+            assertEquals(1, list.size, "$person should get one notification")
+            assertEquals(expected, list[0].message)
+        }
+        for (person in allStaff - lecturer + "Liam Brown") {
+            assertTrue(notifications.forRecipient(person).isEmpty(), "$person shouldn't be notified")
+        }
     }
 
     @Test
-    fun `notifications page only shows the TA their own notifications`() = testApplication {
+    fun `a tutorial room change notifies its TA once and only students on that module`() = testApplication {
+        val notifications = NotificationStore()
         environment { config = MapApplicationConfig() }
-        application { configureRouting(TimetableStore(csvCopy().path), clockAt(now), NotificationStore()) }
+        application { configureRouting(TimetableStore(csvCopy().path), clockAt(now), notifications, usersCopy()) }
 
         client.submitForm("/change-room", parameters {
             append("sessionId", tutorialId)
             append("room", "Newlyn SR (1.02)")
         })
 
-        val forTa = client.get("/notifications") { parameter("staff", ta) }
-        assertEquals(HttpStatusCode.OK, forTa.status)
-        assertTrue(forTa.bodyAsText().contains("moved from Worsley SR (9.59) to Newlyn SR (1.02)"))
+        val list = notifications.forRecipient(ta)
+        assertEquals(1, list.size)
+        assertEquals(6, list[0].sessionId)
+        assertEquals("HIST2210 Tutorial on Wed 25 Nov 15:00 moved from Worsley SR (9.59) to Newlyn SR (1.02)", list[0].message)
 
-        // Henry is another TA and Anna has no notifications at all
-        for (other in listOf("Henry Formon", "Anna McFarlane")) {
-            val body = client.get("/notifications") { parameter("staff", other) }.bodyAsText()
-            assertFalse(body.contains("Newlyn SR (1.02)"))
-            assertTrue(body.contains("No notifications"))
+        // Mohammed takes HIST2210, Sara and Liam don't
+        assertEquals(1, notifications.forRecipient("Mohammed").size)
+        for (person in allStaff - ta + "Sara Ahmed" + "Liam Brown") {
+            assertTrue(notifications.forRecipient(person).isEmpty(), "$person shouldn't be notified")
         }
     }
 
     @Test
-    fun `notifications page with no staff lists links for each staff member`() = testApplication {
+    fun `a tutorial time change notifies its TA with the old and new times`() = testApplication {
+        val notifications = NotificationStore()
         environment { config = MapApplicationConfig() }
-        application { configureRouting(TimetableStore(csvCopy().path), clockAt(now), NotificationStore()) }
+        application { configureRouting(TimetableStore(csvCopy().path), clockAt(now), notifications, usersCopy()) }
 
-        val response = client.get("/notifications")
+        val response = client.submitForm("/change-time", parameters {
+            append("sessionId", tutorialId)
+            append("start", "14:00")
+            append("finish", "15:00")
+        })
         assertEquals(HttpStatusCode.OK, response.status)
 
-        val body = response.bodyAsText()
-        assertTrue(body.contains("/notifications?staff=Jacopo%20Peabody"))
-        assertTrue(body.contains("Henry Formon"))
+        val list = notifications.forRecipient(ta)
+        assertEquals(1, list.size)
+        assertTrue(list[0].message.contains("changed from 15:00–16:00 to 14:00–15:00"))
+        for (person in allStaff - ta) {
+            assertTrue(notifications.forRecipient(person).isEmpty(), "$person shouldn't be notified")
+        }
+    }
+
+    @Test
+    fun `the notifications page only shows the logged in user's own notifications`() = testApplication {
+        environment { config = MapApplicationConfig() }
+        application {
+            configureRouting(TimetableStore(csvCopy().path), clockAt(now), NotificationStore(), usersCopy(), requireLogin = true)
+        }
+
+        // Jacopo moves his HIST2210 tutorial, Anna moves her HIST2105 lecture
+        loggedIn("jacopo").submitForm("/change-room", parameters {
+            append("sessionId", tutorialId)
+            append("room", "Newlyn SR (1.02)")
+        })
+        loggedIn("anna").submitForm("/change-room", parameters {
+            append("sessionId", lectureId)
+            append("room", "Roger Stevens LT 20.06")
+        })
+
+        val tutorialText = "moved from Worsley SR (9.59) to Newlyn SR (1.02)"
+        val lectureText = "moved from Michael Sadler RBLT (LG.X04) to Roger Stevens LT 20.06"
+
+        // Mohammed is on both modules
+        val mohammed = loggedIn("mohammed").get("/notifications").bodyAsText()
+        assertTrue(mohammed.contains(tutorialText))
+        assertTrue(mohammed.contains(lectureText))
+
+        // Sara is only on HIST2105
+        val sara = loggedIn("sara").get("/notifications").bodyAsText()
+        assertFalse(sara.contains(tutorialText))
+        assertTrue(sara.contains(lectureText))
+
+        // Jacopo only sees his own tutorial
+        val jacopo = loggedIn("jacopo").get("/notifications").bodyAsText()
+        assertTrue(jacopo.contains(tutorialText))
+        assertFalse(jacopo.contains(lectureText))
+
+        // Liam and Henry have none
+        for (username in listOf("liam", "henry")) {
+            val body = loggedIn(username).get("/notifications").bodyAsText()
+            assertTrue(body.contains("No notifications"))
+            assertFalse(body.contains(tutorialText))
+            assertFalse(body.contains(lectureText))
+        }
+    }
+
+    @Test
+    fun `newest notification comes first`() = testApplication {
+        val notifications = NotificationStore()
+        environment { config = MapApplicationConfig() }
+        application { configureRouting(TimetableStore(csvCopy().path), clockAt(now), notifications, usersCopy()) }
+
+        client.submitForm("/change-room", parameters {
+            append("sessionId", tutorialId)
+            append("room", "Newlyn SR (1.02)")
+        })
+        client.submitForm("/change-time", parameters {
+            append("sessionId", tutorialId)
+            append("start", "14:00")
+            append("finish", "15:00")
+        })
+
+        val list = notifications.forRecipient(ta)
+        assertEquals(2, list.size)
+        assertTrue(list[0].message.contains("changed from 15:00–16:00 to 14:00–15:00"))
+        assertTrue(list[1].message.contains("moved from Worsley SR (9.59)"))
     }
 
     // POST /change-time errors
@@ -218,7 +294,7 @@ class TaNotificationTest {
         val before = csv.readText()
         val notifications = NotificationStore()
         environment { config = MapApplicationConfig() }
-        application { configureRouting(TimetableStore(csv.path), clockAt(now), notifications) }
+        application { configureRouting(TimetableStore(csv.path), clockAt(now), notifications, usersCopy()) }
 
         val blank = client.submitForm("/change-time", parameters {
             append("sessionId", tutorialId)
@@ -253,7 +329,7 @@ class TaNotificationTest {
         assertTrue(badId.bodyAsText().contains("Please choose a valid session"))
 
         assertEquals(before, csv.readText())
-        assertTrue(notifications.forStaff(ta).isEmpty())
+        assertTrue(notifications.forRecipient(ta).isEmpty())
     }
 
     @Test
@@ -261,7 +337,7 @@ class TaNotificationTest {
         val csv = csvCopy()
         val before = csv.readText()
         environment { config = MapApplicationConfig() }
-        application { configureRouting(TimetableStore(csv.path), clockAt(now), NotificationStore()) }
+        application { configureRouting(TimetableStore(csv.path), clockAt(now), NotificationStore(), usersCopy()) }
 
         val response = client.submitForm("/change-time", parameters {
             append("sessionId", tutorialId)
@@ -280,7 +356,7 @@ class TaNotificationTest {
         val before = csv.readText()
         environment { config = MapApplicationConfig() }
         // 2 Dec 13:00: session 6 (25 Nov) and 15 (11:00 today) are over, 16 (14:00 today) isn't
-        application { configureRouting(TimetableStore(csv.path), clockAt(LocalDateTime.of(2026, 12, 2, 13, 0)), NotificationStore()) }
+        application { configureRouting(TimetableStore(csv.path), clockAt(LocalDateTime.of(2026, 12, 2, 13, 0)), NotificationStore(), usersCopy()) }
 
         val body = client.get("/change-time").bodyAsText()
         assertFalse(body.contains("value=\"6\""))
@@ -300,7 +376,7 @@ class TaNotificationTest {
     @Test
     fun `the nav bar links to change time and notifications`() = testApplication {
         environment { config = MapApplicationConfig() }
-        application { configureRouting(TimetableStore(csvCopy().path), clockAt(now), NotificationStore()) }
+        application { configureRouting(TimetableStore(csvCopy().path), clockAt(now), NotificationStore(), usersCopy()) }
 
         val body = client.get("/").bodyAsText()
 
