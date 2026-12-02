@@ -1,0 +1,9 @@
+# DEMO DATA ONLY: passwords are stored as plain text so the app is easy to try. Real passwords must be hashed and never stored like this.
+username,password,name,role,modules
+mohammed,demo123,Mohammed,student,HIST2105;HIST2210;HIST1050
+sara,demo123,Sara Ahmed,student,HIST2105
+liam,demo123,Liam Brown,student,LUBS2560
+anna,demo123,Anna McFarlane,staff,
+jacopo,demo123,Jacopo Peabody,staff,
+henry,demo123,Henry Formon,staff,
+andrew,demo123,Andrew Treanor,staff,
