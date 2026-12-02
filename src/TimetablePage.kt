@@ -13,12 +13,7 @@ val typeClasses = mapOf(
     )
     
 fun HTML.timetablePage(events: List<Event>, today: LocalDate, weekStart: LocalDate) {
-    head {
-        title("Timetable")
-        script(src="https://cdn.tailwindcss.com") {}
-    }
-    
-    body(classes="bg-gray-100 font-sans") {
+    page("Timetable", activePath = "/timetable") {
         h1(classes="text-2xl font-bold text-center mt-8") {
             +"Timetable"
         }

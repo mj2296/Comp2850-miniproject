@@ -58,7 +58,7 @@ class RoutingTest {
     @Test
     fun `when there are no sessions left, the home page shows an appropiate message - No upcoming sessions`() = testApplication {
         environment { config = MapApplicationConfig() }
-        application { configureRouting(store(), clockAt(LocalDateTime.of(2026, 11, 28, 9, 0))) }
+        application { configureRouting(store(), clockAt(LocalDateTime.of(2026, 12, 12, 9, 0))) }
 
         val response = client.get("/")
         assertEquals(HttpStatusCode.OK, response.status)

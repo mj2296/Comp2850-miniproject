@@ -22,14 +22,7 @@ fun Application.configureRouting(store: TimetableStore, clock: Clock) {
             val today = now.toLocalDate()
 
             call.respondHtml {
-                head {
-                    meta { charset = "utf-8" }
-                    meta { name = "viewport"; content = "width=device-width, initial-scale=1" }
-                    title { +"Next Session" }
-                    script { src = "https://cdn.tailwindcss.com" }
-                }
-
-                body("bg-gray-100 font-sans") {
+                page("Next Session", activePath = "/") {
                     h1("text-2xl font-bold text-center mt-8") { +"Your Next Session" }
                     if (event == null) {
                         div("max-w-md mx-auto mt-8 p-6 rounded-2xl shadow bg-white text-center") {
