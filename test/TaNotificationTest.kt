@@ -106,14 +106,14 @@ class TaNotificationTest {
 
         client.submitForm("/change-room", parameters {
             append("sessionId", tutorialId)
-            append("room", "Bragg 2.05")
+            append("room", "Newlyn SR (1.02)")
         })
 
         val list = notifications.forStaff(ta)
         assertEquals(1, list.size)
         assertEquals(6, list[0].sessionId)
         assertTrue(list[0].message.contains("HIST2210 Tutorial"))
-        assertTrue(list[0].message.contains("moved from Worsley SR (9.59) to Bragg 2.05"))
+        assertTrue(list[0].message.contains("moved from Worsley SR (9.59) to Newlyn SR (1.02)"))
     }
 
     @Test
@@ -143,10 +143,10 @@ class TaNotificationTest {
 
         client.submitForm("/change-room", parameters {
             append("sessionId", lectureId)
-            append("room", "Bragg 2.05")
+            append("room", "Newlyn SR (1.02)")
         })
 
-        assertEquals("Bragg 2.05", store.find(1)?.location)
+        assertEquals("Newlyn SR (1.02)", store.find(1)?.location)
         for (staff in store.all().map { it.staff_member }.distinct()) {
             assertTrue(notifications.forStaff(staff).isEmpty())
         }
@@ -159,17 +159,17 @@ class TaNotificationTest {
 
         client.submitForm("/change-room", parameters {
             append("sessionId", tutorialId)
-            append("room", "Bragg 2.05")
+            append("room", "Newlyn SR (1.02)")
         })
 
         val forTa = client.get("/notifications") { parameter("staff", ta) }
         assertEquals(HttpStatusCode.OK, forTa.status)
-        assertTrue(forTa.bodyAsText().contains("moved from Worsley SR (9.59) to Bragg 2.05"))
+        assertTrue(forTa.bodyAsText().contains("moved from Worsley SR (9.59) to Newlyn SR (1.02)"))
 
         // Henry is another TA and Anna has no notifications at all
         for (other in listOf("Henry Formon", "Anna McFarlane")) {
             val body = client.get("/notifications") { parameter("staff", other) }.bodyAsText()
-            assertFalse(body.contains("Bragg 2.05"))
+            assertFalse(body.contains("Newlyn SR (1.02)"))
             assertTrue(body.contains("No notifications"))
         }
     }
