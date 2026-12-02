@@ -111,11 +111,9 @@ fun Application.configureRouting(
                 return@post
             }
 
-            // Only tutorials have a TA to tell
-            if (event.type == "Tutorial") {
-                val message = "${event.module_code} Tutorial on ${shortDate(event.date)} ${event.start_time} moved from ${event.location} to $room"
-                notifications.add(Notification(event.staff_member, event.id, message, LocalDateTime.now(clock)))
-            }
+            // Tell whoever teaches the session (lecturer or TA), whatever type it is
+            val message = "${event.module_code} ${event.type} on ${shortDate(event.date)} ${event.start_time} moved from ${event.location} to $room"
+            notifications.add(Notification(event.staff_member, event.id, message, LocalDateTime.now(clock)))
 
             call.showChangeRoom(store, clock, "Room changed. Students on ${event.module_code} will now see $room.", false)
         }
@@ -145,12 +143,10 @@ fun Application.configureRouting(
                 return@post
             }
 
-            // Only tutorials have a TA to tell
-            if (event.type == "Tutorial") {
-                val message = "${event.module_code} Tutorial on ${shortDate(event.date)} changed from " +
-                    "${event.start_time}–${event.finish_time} to $start–$finish"
-                notifications.add(Notification(event.staff_member, event.id, message, LocalDateTime.now(clock)))
-            }
+            // Tell whoever teaches the session (lecturer or TA), whatever type it is
+            val message = "${event.module_code} ${event.type} on ${shortDate(event.date)} changed from " +
+                "${event.start_time}–${event.finish_time} to $start–$finish"
+            notifications.add(Notification(event.staff_member, event.id, message, LocalDateTime.now(clock)))
 
             call.showChangeTime(store, "Time changed. ${event.module_code} ${event.type} is now $start–$finish.", false)
         }

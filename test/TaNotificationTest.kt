@@ -134,8 +134,9 @@ class TaNotificationTest {
         assertTrue(list[0].message.contains("changed from 15:00–16:00 to 14:00–15:00"))
     }
 
+    // This is the bug that was reported: changing a lecture notified nobody
     @Test
-    fun `a lecture room change creates no TA notification`() = testApplication {
+    fun `a lecture room change notifies the lecturer and no other staff`() = testApplication {
         val store = TimetableStore(csvCopy().path)
         val notifications = NotificationStore()
         environment { config = MapApplicationConfig() }
@@ -147,9 +148,31 @@ class TaNotificationTest {
         })
 
         assertEquals("Newlyn SR (1.02)", store.find(1)?.location)
-        for (staff in store.all().map { it.staff_member }.distinct()) {
-            assertTrue(notifications.forStaff(staff).isEmpty())
+
+        val list = notifications.forStaff("Anna McFarlane")
+        assertEquals(1, list.size)
+        assertEquals("HIST2105 Lecture on Mon 23 Nov 10:00 moved from Michael Sadler RBLT (LG.X04) to Newlyn SR (1.02)", list[0].message)
+
+        for (other in listOf("Jacopo Peabody", "Henry Formon", "Andrew Treanor")) {
+            assertTrue(notifications.forStaff(other).isEmpty())
         }
+    }
+
+    @Test
+    fun `a lecture time change notifies the lecturer`() = testApplication {
+        val notifications = NotificationStore()
+        environment { config = MapApplicationConfig() }
+        application { configureRouting(TimetableStore(csvCopy().path), clockAt(now), notifications) }
+
+        client.submitForm("/change-time", parameters {
+            append("sessionId", lectureId)
+            append("start", "13:00")
+            append("finish", "14:00")
+        })
+
+        val list = notifications.forStaff("Anna McFarlane")
+        assertEquals(1, list.size)
+        assertEquals("HIST2105 Lecture on Mon 23 Nov changed from 10:00–11:00 to 13:00–14:00", list[0].message)
     }
 
     @Test
