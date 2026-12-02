@@ -21,14 +21,7 @@ fun FlowContent.messageBox(message: String, isError: Boolean) {
 }
 
 fun HTML.changeRoomPage(events: List<Event>, message: String?, isError: Boolean) {
-    head {
-        meta { charset = "utf-8" }
-        meta { name = "viewport"; content = "width=device-width, initial-scale=1" }
-        title { +"Change Room" }
-        script { src = "https://cdn.tailwindcss.com" }
-    }
-
-    body("bg-gray-100 font-sans") {
+    page("Change Room", activePath = "/change-room") {
         h1("text-2xl font-bold text-center mt-8") { +"Change a Session's Room" }
 
         form(action = "/change-room", method = FormMethod.post, classes = "max-w-md mx-auto mt-8 p-6 rounded-2xl shadow bg-white") {

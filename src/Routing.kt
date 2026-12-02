@@ -56,11 +56,6 @@ fun Application.configureRouting(store: TimetableStore, clock: Clock) {
                             }
                         }
                     }
-
-                    div("max-w-md mx-auto mt-6 text-center text-sm space-x-4") {
-                        a(href = "/timetable", classes = "text-blue-600 hover:underline") { +"Timetable" }
-                        a(href = "/change-room", classes = "text-blue-600 hover:underline") { +"Change room" }
-                    }
                 }
             }
         }

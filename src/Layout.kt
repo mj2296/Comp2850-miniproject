@@ -4,7 +4,8 @@ import kotlinx.html.*
 
 private val navItems = listOf(
     "/" to "Next Session",
-    "/timetable" to "Timetable"
+    "/timetable" to "Timetable",
+    "/change-room" to "Change room"
 )
 
 fun HTML.page(pageTitle: String, activePath: String, bodyContent: BODY.() -> Unit) {
