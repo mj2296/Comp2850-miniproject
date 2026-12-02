@@ -1,6 +1,8 @@
 package org.jetbrains.amper.ktor
 
+import io.ktor.http.*
 import io.ktor.server.application.*
+import io.ktor.server.request.*
 import io.ktor.server.response.*
 import io.ktor.server.routing.*
 import kotlinx.html.*
@@ -61,7 +63,44 @@ fun Application.configureRouting(store: TimetableStore, clock: Clock) {
             
             call.respondHtml {timetablePage(weekEvents, today, weekStart)}
         }
+
+        get("/change-room") {
+            call.showChangeRoom(store, null, false)
+        }
+
+        post("/change-room") {
+            val params = call.receiveParameters()
+            val id = params["sessionId"]?.toIntOrNull()
+            val room = params["room"]?.trim() ?: ""
+            val event = if (id == null) null else store.find(id)
+
+            if (event == null) {
+                call.showChangeRoom(store, "Please choose a valid session", true, HttpStatusCode.BadRequest)
+                return@post
+            }
+            if (room.isEmpty()) {
+                call.showChangeRoom(store, "A room is required", true, HttpStatusCode.BadRequest)
+                return@post
+            }
+            // changeLocation refuses commas because they would break the CSV
+            if (!store.changeLocation(event.id, room)) {
+                call.showChangeRoom(store, "Room names can't contain commas", true, HttpStatusCode.BadRequest)
+                return@post
+            }
+
+            call.showChangeRoom(store, "Room changed. Students on ${event.module_code} will now see $room.", false)
+        }
     }
+}
+
+// Shows the change room form, with an optional success or error message
+private suspend fun ApplicationCall.showChangeRoom(
+    store: TimetableStore,
+    message: String?,
+    isError: Boolean,
+    status: HttpStatusCode = HttpStatusCode.OK
+) {
+    respondHtml(status) { changeRoomPage(store.all(), message, isError) }
 }
 
 private fun dateLabel(date: LocalDate, today: LocalDate): String {
