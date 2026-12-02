@@ -46,7 +46,20 @@ fun Application.configureRouting(store: TimetableStore, clock: Clock) {
                             h2("text-3xl font-bold mt-2") { +event.location }
                             p("text-lg font-medium text-gray-800 mt-1") { +event.module_code }
                             p("text-gray-600 mt-1") { +event.staff_member }
+
+                            // Every student on this module sees this, because the page reads the CSV
+                            val oldRoom = event.previous_location
+                            if (oldRoom != null && oldRoom != event.location) {
+                                p("mt-4 p-3 rounded-lg bg-yellow-100 text-yellow-800 text-sm font-medium") {
+                                    +"Room changed: this session has moved from $oldRoom to ${event.location}."
+                                }
+                            }
                         }
+                    }
+
+                    div("max-w-md mx-auto mt-6 text-center text-sm space-x-4") {
+                        a(href = "/timetable", classes = "text-blue-600 hover:underline") { +"Timetable" }
+                        a(href = "/change-room", classes = "text-blue-600 hover:underline") { +"Change room" }
                     }
                 }
             }
