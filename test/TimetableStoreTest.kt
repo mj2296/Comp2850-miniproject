@@ -27,7 +27,7 @@ class TimetableStoreTest {
 
         val result = s.all()
 
-        assertEquals(10, result.size)
+        assertEquals(30, result.size)
     }
 
     @Test
@@ -85,7 +85,7 @@ class TimetableStoreTest {
         val result = s.changeLocation(999, "X")
 
         assertFalse(result)
-        assertEquals(10, s.all().size)
+        assertEquals(30, s.all().size)
     }
 
     @Test
@@ -144,7 +144,7 @@ class TimetableStoreTest {
 
     @Test
     fun `nextSession returns null when no sessions are left`() {
-        val now = LocalDateTime.of(2026, 11, 27, 14, 0)
+        val now = LocalDateTime.of(2026, 12, 11, 14, 0)
         val s = store()
 
         val session = s.nextSession(mohammed, now)
