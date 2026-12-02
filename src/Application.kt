@@ -13,11 +13,12 @@ fun main(args: Array<String>) {
 
 fun Application.module() {
     val store = TimetableStore("data/sessions.csv")
+    val notifications = NotificationStore()
     val zone = ZoneId.of("Europe/London")
     val clock = if (DEMO_NOW != null) {
         Clock.fixed(DEMO_NOW.atZone(zone).toInstant(), zone)
     } else {
         Clock.system(zone)
     }
-    configureRouting(store, clock)
+    configureRouting(store, clock, notifications)
 }
