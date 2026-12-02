@@ -1,6 +1,8 @@
 package org.jetbrains.amper.ktor
 
+import io.ktor.http.*
 import io.ktor.server.application.*
+import io.ktor.server.request.*
 import io.ktor.server.response.*
 import io.ktor.server.routing.*
 import kotlinx.html.*
@@ -44,6 +46,14 @@ fun Application.configureRouting(store: TimetableStore, clock: Clock) {
                             h2("text-3xl font-bold mt-2") { +event.location }
                             p("text-lg font-medium text-gray-800 mt-1") { +event.module_code }
                             p("text-gray-600 mt-1") { +event.staff_member }
+
+                            // Every student on this module sees this, because the page reads the CSV
+                            val oldRoom = event.previous_location
+                            if (oldRoom != null && oldRoom != event.location) {
+                                p("mt-4 p-3 rounded-lg bg-yellow-100 text-yellow-800 text-sm font-medium") {
+                                    +"Room changed: this session has moved from $oldRoom to ${event.location}."
+                                }
+                            }
                         }
                     }
                 }
@@ -61,7 +71,56 @@ fun Application.configureRouting(store: TimetableStore, clock: Clock) {
             
             call.respondHtml {timetablePage(weekEvents, today, weekStart)}
         }
+
+        get("/change-room") {
+            call.showChangeRoom(store, clock, null, false)
+        }
+
+        post("/change-room") {
+            val params = call.receiveParameters()
+            val id = params["sessionId"]?.toIntOrNull()
+            val room = params["room"]?.trim() ?: ""
+
+            // Only sessions shown in the dropdown can be changed (not finished ones)
+            val event = store.upcoming(LocalDateTime.now(clock)).firstOrNull { it.id == id }
+
+            if (event == null) {
+                call.showChangeRoom(store, clock, "Please choose a valid session", true, HttpStatusCode.BadRequest)
+                return@post
+            }
+            if (room.isEmpty()) {
+                call.showChangeRoom(store, clock, "A room is required", true, HttpStatusCode.BadRequest)
+                return@post
+            }
+            // Stops a hand-made POST from saving a room that isn't in the dropdown
+            if (room !in store.allRooms()) {
+                call.showChangeRoom(store, clock, "Please choose a room from the list", true, HttpStatusCode.BadRequest)
+                return@post
+            }
+            if (room == event.location) {
+                call.showChangeRoom(store, clock, "That session is already in $room", true, HttpStatusCode.BadRequest)
+                return@post
+            }
+            if (!store.changeLocation(event.id, room)) {
+                call.showChangeRoom(store, clock, "Sorry, the room couldn't be changed", true, HttpStatusCode.BadRequest)
+                return@post
+            }
+
+            call.showChangeRoom(store, clock, "Room changed. Students on ${event.module_code} will now see $room.", false)
+        }
     }
+}
+
+// Shows the change room form, with an optional success or error message
+private suspend fun ApplicationCall.showChangeRoom(
+    store: TimetableStore,
+    clock: Clock,
+    message: String?,
+    isError: Boolean,
+    status: HttpStatusCode = HttpStatusCode.OK
+) {
+    val sessions = store.upcoming(LocalDateTime.now(clock))
+    respondHtml(status) { changeRoomPage(sessions, store.allRooms(), message, isError) }
 }
 
 private fun dateLabel(date: LocalDate, today: LocalDate): String {
