@@ -9,6 +9,8 @@ import java.time.Clock
 import java.time.LocalDateTime
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
+import io.ktor.server.request.*
+import io.ktor.http.*
 
 private val MOHAMMED_MODULES = listOf("HIST2105", "HIST2210", "HIST1050")
 
@@ -54,6 +56,21 @@ fun Application.configureRouting(store: TimetableStore, clock: Clock) {
                 }
 
             }
+        }
+        get("/change-room"){
+            val events = store.all()
+            call.respondHtml {
+                changeRoom(events)
+            }
+        }
+        post("/change-room") {
+            val parameters = call.receiveParameters()
+            val eventId = parameters["eventId"]!!.toInt()
+            val room = parameters["room"]!!
+            
+            store.changeLocation(eventId, room)
+            
+            call.respondText("Room updated!")
         }
     }
 }
