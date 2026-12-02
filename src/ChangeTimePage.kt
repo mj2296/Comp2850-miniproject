@@ -8,14 +8,7 @@ fun sessionTimeLabel(event: Event): String {
 }
 
 fun HTML.changeTimePage(events: List<Event>, message: String?, isError: Boolean) {
-    head {
-        meta { charset = "utf-8" }
-        meta { name = "viewport"; content = "width=device-width, initial-scale=1" }
-        title { +"Change Time" }
-        script { src = "https://cdn.tailwindcss.com" }
-    }
-
-    body("bg-gray-100 font-sans") {
+    page("Change Time", activePath = "/change-time") {
         h1("text-2xl font-bold text-center mt-8") { +"Change a Session's Time" }
 
         form(action = "/change-time", method = FormMethod.post, classes = "max-w-md mx-auto mt-8 p-6 rounded-2xl shadow bg-white") {

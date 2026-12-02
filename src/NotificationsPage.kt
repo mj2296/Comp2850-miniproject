@@ -7,14 +7,7 @@ import java.time.format.DateTimeFormatter
 // With no staff chosen, shows a link for each staff member.
 // Otherwise shows that person's notifications, newest first.
 fun HTML.notificationsPage(staff: String?, staffNames: List<String>, notifications: List<Notification>) {
-    head {
-        meta { charset = "utf-8" }
-        meta { name = "viewport"; content = "width=device-width, initial-scale=1" }
-        title { +"Notifications" }
-        script { src = "https://cdn.tailwindcss.com" }
-    }
-
-    body("bg-gray-100 font-sans") {
+    page("Notifications", activePath = "/notifications") {
         h1("text-2xl font-bold text-center mt-8") {
             +(if (staff == null) "Notifications" else "Notifications for $staff")
         }

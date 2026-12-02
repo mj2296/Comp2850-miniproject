@@ -273,4 +273,38 @@ class TaNotificationTest {
         assertTrue(response.bodyAsText().contains("Sessions must be between 09:00 and 17:00"))
         assertEquals(before, csv.readText())
     }
+
+    @Test
+    fun `finished sessions are not in the change-time dropdown and can't be posted`() = testApplication {
+        val csv = csvCopy()
+        val before = csv.readText()
+        environment { config = MapApplicationConfig() }
+        // 2 Dec 13:00: session 6 (25 Nov) and 15 (11:00 today) are over, 16 (14:00 today) isn't
+        application { configureRouting(TimetableStore(csv.path), clockAt(LocalDateTime.of(2026, 12, 2, 13, 0)), NotificationStore()) }
+
+        val body = client.get("/change-time").bodyAsText()
+        assertFalse(body.contains("value=\"6\""))
+        assertFalse(body.contains("value=\"15\""))
+        assertTrue(body.contains("value=\"16\""))
+
+        val response = client.submitForm("/change-time", parameters {
+            append("sessionId", tutorialId)
+            append("start", "14:00")
+            append("finish", "15:00")
+        })
+        assertEquals(HttpStatusCode.BadRequest, response.status)
+        assertTrue(response.bodyAsText().contains("Please choose a valid session"))
+        assertEquals(before, csv.readText())
+    }
+
+    @Test
+    fun `the nav bar links to change time and notifications`() = testApplication {
+        environment { config = MapApplicationConfig() }
+        application { configureRouting(TimetableStore(csvCopy().path), clockAt(now), NotificationStore()) }
+
+        val body = client.get("/").bodyAsText()
+
+        assertTrue(body.contains("href=\"/change-time\""))
+        assertTrue(body.contains("href=\"/notifications\""))
+    }
 }

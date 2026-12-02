@@ -119,7 +119,7 @@ fun Application.configureRouting(
         }
 
         get("/change-time") {
-            call.showChangeTime(store, null, false)
+            call.showChangeTime(store, clock, null, false)
         }
 
         post("/change-time") {
@@ -127,19 +127,21 @@ fun Application.configureRouting(
             val id = params["sessionId"]?.toIntOrNull()
             val start = params["start"]?.trim() ?: ""
             val finish = params["finish"]?.trim() ?: ""
-            val event = if (id == null) null else store.find(id)
+
+            // Only sessions shown in the dropdown can be changed (not finished ones)
+            val event = store.upcoming(LocalDateTime.now(clock)).firstOrNull { it.id == id }
 
             if (event == null) {
-                call.showChangeTime(store, "Please choose a valid session", true, HttpStatusCode.BadRequest)
+                call.showChangeTime(store, clock, "Please choose a valid session", true, HttpStatusCode.BadRequest)
                 return@post
             }
             val timeError = checkTimes(start, finish)
             if (timeError != null) {
-                call.showChangeTime(store, timeError, true, HttpStatusCode.BadRequest)
+                call.showChangeTime(store, clock, timeError, true, HttpStatusCode.BadRequest)
                 return@post
             }
             if (!store.changeTime(event.id, start, finish)) {
-                call.showChangeTime(store, "Sorry, the time couldn't be changed", true, HttpStatusCode.BadRequest)
+                call.showChangeTime(store, clock, "Sorry, the time couldn't be changed", true, HttpStatusCode.BadRequest)
                 return@post
             }
 
@@ -148,7 +150,7 @@ fun Application.configureRouting(
                 "${event.start_time}–${event.finish_time} to $start–$finish"
             notifications.add(Notification(event.staff_member, event.id, message, LocalDateTime.now(clock)))
 
-            call.showChangeTime(store, "Time changed. ${event.module_code} ${event.type} is now $start–$finish.", false)
+            call.showChangeTime(store, clock, "Time changed. ${event.module_code} ${event.type} is now $start–$finish.", false)
         }
 
         get("/notifications") {
@@ -164,11 +166,13 @@ fun Application.configureRouting(
 // Shows the change time form, with an optional success or error message
 private suspend fun ApplicationCall.showChangeTime(
     store: TimetableStore,
+    clock: Clock,
     message: String?,
     isError: Boolean,
     status: HttpStatusCode = HttpStatusCode.OK
 ) {
-    respondHtml(status) { changeTimePage(store.all(), message, isError) }
+    val sessions = store.upcoming(LocalDateTime.now(clock))
+    respondHtml(status) { changeTimePage(sessions, message, isError) }
 }
 
 // Shows the change room form, with an optional success or error message
