@@ -16,7 +16,12 @@ import java.time.temporal.TemporalAdjusters
 
 private val MOHAMMED_MODULES = listOf("HIST2105", "HIST2210", "HIST1050")
 
-fun Application.configureRouting(store: TimetableStore, clock: Clock) {
+// notifications has a default so older tests can still call configureRouting(store, clock)
+fun Application.configureRouting(
+    store: TimetableStore,
+    clock: Clock,
+    notifications: NotificationStore = NotificationStore()
+) {
     routing {
         get("/") {
             val now = LocalDateTime.now(clock)
@@ -106,9 +111,68 @@ fun Application.configureRouting(store: TimetableStore, clock: Clock) {
                 return@post
             }
 
+            // Only tutorials have a TA to tell
+            if (event.type == "Tutorial") {
+                val message = "${event.module_code} Tutorial on ${shortDate(event.date)} ${event.start_time} moved from ${event.location} to $room"
+                notifications.add(Notification(event.staff_member, event.id, message, LocalDateTime.now(clock)))
+            }
+
             call.showChangeRoom(store, clock, "Room changed. Students on ${event.module_code} will now see $room.", false)
         }
+
+        get("/change-time") {
+            call.showChangeTime(store, null, false)
+        }
+
+        post("/change-time") {
+            val params = call.receiveParameters()
+            val id = params["sessionId"]?.toIntOrNull()
+            val start = params["start"]?.trim() ?: ""
+            val finish = params["finish"]?.trim() ?: ""
+            val event = if (id == null) null else store.find(id)
+
+            if (event == null) {
+                call.showChangeTime(store, "Please choose a valid session", true, HttpStatusCode.BadRequest)
+                return@post
+            }
+            val timeError = checkTimes(start, finish)
+            if (timeError != null) {
+                call.showChangeTime(store, timeError, true, HttpStatusCode.BadRequest)
+                return@post
+            }
+            if (!store.changeTime(event.id, start, finish)) {
+                call.showChangeTime(store, "Sorry, the time couldn't be changed", true, HttpStatusCode.BadRequest)
+                return@post
+            }
+
+            // Only tutorials have a TA to tell
+            if (event.type == "Tutorial") {
+                val message = "${event.module_code} Tutorial on ${shortDate(event.date)} changed from " +
+                    "${event.start_time}–${event.finish_time} to $start–$finish"
+                notifications.add(Notification(event.staff_member, event.id, message, LocalDateTime.now(clock)))
+            }
+
+            call.showChangeTime(store, "Time changed. ${event.module_code} ${event.type} is now $start–$finish.", false)
+        }
+
+        get("/notifications") {
+            val staff = call.request.queryParameters["staff"]
+            val staffNames = store.all().map { it.staff_member }.distinct().sorted()
+            val list = if (staff == null) emptyList() else notifications.forStaff(staff)
+
+            call.respondHtml { notificationsPage(staff, staffNames, list) }
+        }
     }
+}
+
+// Shows the change time form, with an optional success or error message
+private suspend fun ApplicationCall.showChangeTime(
+    store: TimetableStore,
+    message: String?,
+    isError: Boolean,
+    status: HttpStatusCode = HttpStatusCode.OK
+) {
+    respondHtml(status) { changeTimePage(store.all(), message, isError) }
 }
 
 // Shows the change room form, with an optional success or error message
