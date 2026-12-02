@@ -61,6 +61,25 @@ class TimetableStore(private val path: String) {
             .filter { it.module_code in modules }
             .filter { LocalDateTime.of(it.date, it.finish_time).isAfter(now) }
             .sortedBy { LocalDateTime.of(it.date, it.start_time) }
-            .firstOrNull() 
+            .firstOrNull()
+    }
+
+    // Sessions that haven't finished yet, soonest first
+    fun upcoming(now: LocalDateTime): List<Event> {
+        return all()
+            .filter { LocalDateTime.of(it.date, it.finish_time).isAfter(now) }
+            .sortedBy { LocalDateTime.of(it.date, it.start_time) }
+    }
+
+    // Every room named in the CSV (current and previous), A-Z, for the room dropdown
+    fun allRooms(): List<String> {
+        val rooms = mutableListOf<String>()
+        for (event in all()) {
+            rooms.add(event.location)
+            if (event.previous_location != null) {
+                rooms.add(event.previous_location)
+            }
+        }
+        return rooms.filter { it.isNotBlank() }.distinct().sorted()
     }
 }
